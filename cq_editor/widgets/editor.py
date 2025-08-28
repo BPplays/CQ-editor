@@ -16,6 +16,8 @@ from PyQt5.QtGui import QFontDatabase, QTextCursor, QKeyEvent
 from path import Path
 
 import sys
+import time
+import math
 
 import jedi
 
@@ -451,17 +453,28 @@ class Editor(CodeEditor, ComponentMixin):
         # Block signals to avoid reset issues
         self.blockSignals(True)
 
+
+        retry_time = 1.5
+        retry_wait = 0.1
+
         # Read the contents of the file into a string
-        with open(self._filename, "r", encoding="utf-8") as f:
-            file_contents = f.read()
+        for _ in range(math.ceil(
+            (retry_time / retry_wait) - 0.05
+        )):
+            try:
+                with open(self._filename, "r", encoding="utf-8") as f:
+                    file_contents = f.read()
 
-            # Insert new text while preserving history
-            cursor = self.textCursor()
-            cursor.select(QTextCursor.Document)
-            cursor.insertText(file_contents)
+                    # Insert new text while preserving history
+                    cursor = self.textCursor()
+                    cursor.select(QTextCursor.Document)
+                    cursor.insertText(file_contents)
 
-            # The editor will not always update after a text insertion, so we force it
-            QApplication.processEvents()
+                    # The editor will not always update after a text insertion, so we force it
+                    QApplication.processEvents()
+                break
+            except:
+                time.sleep(retry_wait)
 
         # Stop blocking signals
         self.blockSignals(False)
